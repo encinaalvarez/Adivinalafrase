@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adivina la frase con dado</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2, #6dd5ed);
+      min-height: 100vh;
+      padding: 20px;
+      color: white;
+    }
+
+    .contenedor {
+      max-width: 1100px;
+      margin: auto;
+      background: rgba(255,255,255,0.14);
+      backdrop-filter: blur(12px);
+      border-radius: 24px;
+      padding: 25px;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.25);
+    }
+
+    h1 {
+      text-align: center;
+      margin-top: 0;
+      font-size: 2.2rem;
+    }
+
+    .subtitulo {
+      text-align: center;
+      margin-bottom: 25px;
+      opacity: 0.95;
+    }
+
+    .panel-config, .panel-juego {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    input {
+      padding: 12px 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    #entradaFrase {
+      min-width: 280px;
+    }
+
+    #entradaLetra {
+      width: 90px;
+      text-align: center;
+      font-size: 1.2rem;
+      text-transform: uppercase;
+    }
+
+    button {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    button:hover {
+      transform: scale(1.04);
+    }
+
+    .btn-crear { background: #00e676; color: #103b1f; }
+    .btn-probar { background: #ffd54f; color: #4e3a00; }
+    .btn-reiniciar { background: #ff8a80; color: #5a1111; }
+
+    .zona-superior {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 25px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .zona-superior {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .marcadores {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .tarjeta {
+      background: rgba(255,255,255,0.18);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .tarjeta .titulo {
+      font-size: 0.95rem;
+      opacity: 0.9;
+      margin-bottom: 6px;
+    }
+
+    .tarjeta .valor {
+      font-size: 1.8rem;
+      font-weight: bold;
+    }
+
+    .frase {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 8px;
+      margin: 30px 0;
+      min-height: 110px;
+      align-items: flex-start;
+    }
+
+    .palabra {
+      display: inline-flex;
+      gap: 10px 8px;
+      white-space: nowrap;
+      flex-wrap: nowrap;
+    }
+
+    .separador-palabras {
+      width: 24px;
+      height: 60px;
+      flex: 0 0 24px;
+    }
+
+    .casilla {
+      width: 52px;
+      height: 60px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.22);
+      border: 2px solid rgba(255,255,255,0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: transparent;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      user-select: none;
+    }
+
+    .espacio {
+      width: 24px;
+      height: 60px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+    }
+
+    .visible {
+      color: white;
+      background: linear-gradient(135deg, #43e97b, #38f9d7);
+      border-color: rgba(255,255,255,0.7);
+      animation: aparecer 0.35s ease;
+    }
+
+    .repetida {
+      background: linear-gradient(135deg, #f6d365, #fda085);
+    }
+
+    @keyframes aparecer {
+      0% { transform: scale(0.6) rotate(-8deg); opacity: 0.3; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+
+    .mensaje {
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: bold;
+      min-height: 32px;
+      margin-top: 10px;
+    }
+
+    .acierto { color: #d4ff8a; }
+    .fallo { color: #ffd1d1; }
+    .fin { color: #fff59d; font-size: 1.3rem; }
+
+    .letras-usadas {
+      margin-top: 18px;
+      text-align: center;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      background: rgba(255,255,255,0.18);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-weight: bold;
+    }
+
+    .falladas-box {
+      margin-top: 18px;
+      text-align: center;
+      background: rgba(255,255,255,0.12);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .falladas-box strong {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    #letrasFalladas {
+      min-height: 24px;
+      font-weight: bold;
+      letter-spacing: 2px;
+    }
+
+
+    .zona-dado {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .dado {
+      width: 220px;
+      height: 220px;
+      border-radius: 28px;
+      background: linear-gradient(145deg, #ffffff, #e8ecff);
+      box-shadow: 0 14px 30px rgba(0,0,0,0.28);
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 22px;
+      transition: transform 0.15s ease;
+    }
+
+    .dado.lanzando {
+      animation: agitar 0.9s ease-in-out 4;
+    }
+
+    @keyframes agitar {
+      0%   { transform: rotate(0deg) scale(1); }
+      20%  { transform: rotate(8deg) scale(1.04); }
+      40%  { transform: rotate(-8deg) scale(0.98); }
+      60%  { transform: rotate(6deg) scale(1.03); }
+      80%  { transform: rotate(-6deg) scale(0.99); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .punto {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #5a3ec8;
+      align-self: center;
+      justify-self: center;
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.35),
+                  0 2px 4px rgba(0,0,0,0.25);
+      opacity: 0;
+    }
+
+    .punto.visible {
+      opacity: 1;
+    }
+
+    .info-dado {
+      background: rgba(255,255,255,0.18);
+      border-radius: 16px;
+      padding: 14px 18px;
+      text-align: center;
+      width: 100%;
+    }
+
+    .info-dado .grande {
+      font-size: 1.9rem;
+      font-weight: bold;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="contenedor">
+    <h1>Adivina la frase con dado</h1>
+    <div class="subtitulo">Acierta letras, lanza el dado y multiplica tus puntos</div>
+
+    <div class="panel-config">
+      <input type="password" id="entradaFrase" placeholder="Escribe la frase secreta">
+      <button class="btn-crear" onclick="crearJuego()">Crear juego</button>
+    </div>
+
+    <div class="zona-superior">
+      <div>
+        <div class="marcadores">
+          <div class="tarjeta">
+            <div class="titulo">Puntos totales</div>
+            <div class="valor" id="puntosTotales">0</div>
+          </div>
+          <div class="tarjeta">
+            <div class="titulo">Último valor</div>
+            <div class="valor" id="multiplicador">-</div>
+          </div>
+          <div class="tarjeta">
+            <div class="titulo">Coincidencias</div>
+            <div class="valor" id="coincidencias">-</div>
+          </div>
+          <div class="tarjeta">
+            <div class="titulo">Intentos</div>
+            <div class="valor" id="intentos">0</div>
+          </div>
+          <div class="tarjeta">
+            <div class="titulo">Fallos</div>
+            <div class="valor" id="fallos">0</div>
+          </div>
+        </div>
+
+        <div class="frase" id="panelFrase"></div>
+
+        <div class="panel-juego">
+          <input type="text" id="entradaLetra" maxlength="1" placeholder="A">
+          <button class="btn-probar" onclick="probarLetra()">Probar letra</button>
+          <button class="btn-reiniciar" onclick="reiniciarPartida()">Reiniciar</button>
+        </div>
+
+        <div class="mensaje" id="mensaje"></div>
+
+        <div class="letras-usadas">
+          <div>Letras usadas</div>
+          <div class="chips" id="panelUsadas"></div>
+        </div>
+
+        <div class="falladas-box">
+          <strong>Letras falladas</strong>
+          <div id="letrasFalladas"></div>
+        </div>
+      </div>
+
+      <div class="zona-dado">
+        <div class="dado" id="dado">
+          <div class="punto" id="p1"></div>
+          <div class="punto" id="p2"></div>
+          <div class="punto" id="p3"></div>
+          <div class="punto" id="p4"></div>
+          <div class="punto" id="p5"></div>
+          <div class="punto" id="p6"></div>
+          <div class="punto" id="p7"></div>
+          <div class="punto" id="p8"></div>
+          <div class="punto" id="p9"></div>
+        </div>
+
+        <div class="info-dado">
+          <div>Resultado del dado</div>
+          <div class="grande" id="valorRuleta">-</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <script>
+    let fraseSecreta = "";
+    let estado = [];
+    let puntosTotales = 0;
+    let usadas = [];
+    let lanzando = false;
+    let intentos = 0;
+    let fallos = 0;
+    let letrasFalladas = [];
+    let casillasPorIndice = {};
+
+    function crearJuego() {
+      fraseSecreta = document.getElementById("entradaFrase").value
+        .toUpperCase()
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (fraseSecreta === "") {
+        mostrarMensaje("Escribe una frase primero.", "fallo");
+        return;
+      }
+
+      estado = [];
+      usadas = [];
+      puntosTotales = 0;
+      lanzando = false;
+      intentos = 0;
+      fallos = 0;
+      letrasFalladas = [];
+      casillasPorIndice = {};
+
+      document.getElementById("puntosTotales").textContent = "0";
+      document.getElementById("multiplicador").textContent = "-";
+      document.getElementById("coincidencias").textContent = "-";
+      document.getElementById("valorRuleta").textContent = "-";
+      document.getElementById("intentos").textContent = "0";
+      document.getElementById("fallos").textContent = "0";
+      document.getElementById("letrasFalladas").textContent = "";
+      document.getElementById("entradaLetra").value = "";
+      document.getElementById("panelUsadas").innerHTML = "";
+      limpiarDado();
+
+      const panel = document.getElementById("panelFrase");
+      panel.innerHTML = "";
+
+      const palabras = fraseSecreta.split(" ");
+      let indiceFrase = 0;
+
+      palabras.forEach(function(palabra, indicePalabra) {
+        const contenedorPalabra = document.createElement("div");
+        contenedorPalabra.className = "palabra";
+
+        for (let j = 0; j < palabra.length; j++) {
+          const div = document.createElement("div");
+          div.className = "casilla";
+          div.textContent = palabra[j];
+          contenedorPalabra.appendChild(div);
+
+          casillasPorIndice[indiceFrase] = div;
+          estado[indiceFrase] = false;
+          indiceFrase++;
+        }
+
+        panel.appendChild(contenedorPalabra);
+
+        if (indicePalabra < palabras.length - 1) {
+          const separador = document.createElement("div");
+          separador.className = "separador-palabras";
+          panel.appendChild(separador);
+
+          estado[indiceFrase] = true; // espacio
+          indiceFrase++;
+        }
+      });
+
+      mostrarMensaje("Juego preparado. Empieza a adivinar.", "acierto");
+    }
+
+    function probarLetra() {
+      if (lanzando) return;
+
+      if (fraseSecreta === "") {
+        mostrarMensaje("Primero tienes que crear el juego.", "fallo");
+        return;
+      }
+
+      let letra = document.getElementById("entradaLetra").value.toUpperCase();
+
+      if (!letra || !/^[A-ZÁÉÍÓÚÜÑ]$/.test(letra)) {
+        mostrarMensaje("Introduce una sola letra.", "fallo");
+        return;
+      }
+
+      if (usadas.includes(letra)) {
+        mostrarMensaje("Esa letra ya se ha usado.", "fallo");
+        return;
+      }
+
+      intentos++;
+      document.getElementById("intentos").textContent = intentos;
+
+      usadas.push(letra);
+      pintarUsadas();
+
+      let coincidencias = 0;
+      let indices = [];
+
+      for (let i = 0; i < fraseSecreta.length; i++) {
+        if (fraseSecreta[i] === letra) {
+          coincidencias++;
+          indices.push(i);
+        }
+      }
+
+      if (coincidencias === 0) {
+        fallos++;
+        letrasFalladas.push(letra);
+
+        document.getElementById("fallos").textContent = fallos;
+        document.getElementById("letrasFalladas").textContent = letrasFalladas.join(" - ");
+        document.getElementById("multiplicador").textContent = "0";
+        document.getElementById("coincidencias").textContent = "0";
+        document.getElementById("valorRuleta").textContent = "-";
+        mostrarMensaje("La letra " + letra + " no está en la frase.", "fallo");
+        document.getElementById("entradaLetra").value = "";
+        document.getElementById("entradaLetra").focus();
+        return;
+      }
+
+      lanzando = true;
+      mostrarMensaje("La letra está en la frase... ¡lanzando dado!", "acierto");
+
+      lanzarDado(function(valorDado) {
+        for (let i of indices) {
+          estado[i] = true;
+          casillasPorIndice[i].classList.add("visible", "repetida");
+        }
+
+        let ganados = coincidencias * valorDado;
+        puntosTotales += ganados;
+
+        document.getElementById("puntosTotales").textContent = puntosTotales;
+        document.getElementById("multiplicador").textContent = valorDado;
+        document.getElementById("coincidencias").textContent = coincidencias;
+        document.getElementById("valorRuleta").textContent = valorDado;
+
+        mostrarMensaje(
+          "¡Muy bien! La letra " + letra + " aparece " + coincidencias +
+          " veces. " + coincidencias + " × " + valorDado + " = " + ganados +
+          " puntos. Total: " + puntosTotales,
+          "acierto"
+        );
+
+        document.getElementById("entradaLetra").value = "";
+        document.getElementById("entradaLetra").focus();
+        lanzando = false;
+        comprobarFin();
+      });
+    }
+
+    function lanzarDado(callback) {
+      const dado = document.getElementById("dado");
+      dado.classList.add("lanzando");
+
+      let tiradas = 0;
+      const intervalo = setInterval(function() {
+        const provisional = Math.floor(Math.random() * 6) + 1;
+        pintarCaraDado(provisional);
+        tiradas++;
+
+        if (tiradas >= 12) {
+          clearInterval(intervalo);
+
+          const valorFinal = Math.floor(Math.random() * 6) + 1;
+          pintarCaraDado(valorFinal);
+
+          setTimeout(function() {
+            dado.classList.remove("lanzando");
+            callback(valorFinal);
+          }, 300);
+        }
+      }, 120);
+    }
+
+    function limpiarDado() {
+      for (let i = 1; i <= 9; i++) {
+        document.getElementById("p" + i).classList.remove("visible");
+      }
+    }
+
+    function pintarCaraDado(valor) {
+      limpiarDado();
+
+      const caras = {
+        1: [5],
+        2: [1, 9],
+        3: [1, 5, 9],
+        4: [1, 3, 7, 9],
+        5: [1, 3, 5, 7, 9],
+        6: [1, 3, 4, 6, 7, 9]
+      };
+
+      caras[valor].forEach(function(num) {
+        document.getElementById("p" + num).classList.add("visible");
+      });
+    }
+
+    function pintarUsadas() {
+      const panel = document.getElementById("panelUsadas");
+      panel.innerHTML = "";
+
+      for (let letra of usadas) {
+        const span = document.createElement("span");
+        span.className = "chip";
+        span.textContent = letra;
+        panel.appendChild(span);
+      }
+    }
+
+    function comprobarFin() {
+      const completada = estado.every(valor => valor === true);
+
+      if (completada) {
+        mostrarMensaje(
+          "¡Enhorabuena! Has descubierto toda la frase. Puntos totales: " + puntosTotales,
+          "fin"
+        );
+      }
+    }
+
+    function reiniciarPartida() {
+      fraseSecreta = "";
+      estado = [];
+      puntosTotales = 0;
+      usadas = [];
+      lanzando = false;
+      intentos = 0;
+      fallos = 0;
+      letrasFalladas = [];
+      casillasPorIndice = {};
+
+      document.getElementById("entradaFrase").value = "";
+      document.getElementById("entradaLetra").value = "";
+      document.getElementById("panelFrase").innerHTML = "";
+      document.getElementById("panelUsadas").innerHTML = "";
+      document.getElementById("puntosTotales").textContent = "0";
+      document.getElementById("multiplicador").textContent = "-";
+      document.getElementById("coincidencias").textContent = "-";
+      document.getElementById("valorRuleta").textContent = "-";
+      document.getElementById("intentos").textContent = "0";
+      document.getElementById("fallos").textContent = "0";
+      document.getElementById("letrasFalladas").textContent = "";
+      document.getElementById("mensaje").textContent = "";
+      limpiarDado();
+    }
+
+    function mostrarMensaje(texto, tipo) {
+      const mensaje = document.getElementById("mensaje");
+      mensaje.textContent = texto;
+      mensaje.className = "mensaje " + tipo;
+    }
+  </script>
+
+</body>
+</html>
